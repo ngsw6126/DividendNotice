@@ -1,0 +1,20 @@
+{
+  "name": "dividend-alert",
+  "version": "1.0.0",
+  "description": "配当利回り・株価の目標達成をプッシュ通知でお知らせするWebアプリ",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "PROVIDER=mock CHECK_INTERVAL_MIN=1 node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "web-push": "^4.0.0"
+  }
+}
