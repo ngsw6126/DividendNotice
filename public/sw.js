@@ -11,9 +11,9 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       tag: data.tag,
       renotify: !!data.tag,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      data: { url: data.url || '/' },
+      icon: 'icon-192.png',
+      badge: 'icon-192.png',
+      data: { url: data.url || './' },
     });
     const clients = await self.clients.matchAll({ type: 'window' });
     clients.forEach((c) => c.postMessage({ type: 'push', data }));
@@ -22,7 +22,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || '/';
+  const url = event.notification.data?.url || './';
   event.waitUntil((async () => {
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const existing = clients.find((c) => new URL(c.url).origin === self.location.origin);

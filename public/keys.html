@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>通知用の鍵を作る</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>通知用の鍵を作る</h1>
+    <p class="sub">最初の設定で1回だけ使うページです。鍵はこの端末の中だけで作られ、どこにも送信されません。</p>
+  </header>
+  <main>
+    <section class="card">
+      <button id="gen" class="primary">鍵を作る</button>
+      <div id="out" hidden>
+        <label>公開鍵（VAPID_PUBLIC_KEY）… GitHub の Secrets と config.js の両方に入れます
+          <input id="pub" readonly onclick="this.select()">
+        </label>
+        <p></p>
+        <label>秘密鍵（VAPID_PRIVATE_KEY）… GitHub の Secrets だけに入れます。<b>人に見せないでください</b>
+          <input id="priv" readonly onclick="this.select()">
+        </label>
+        <p class="hint">2つともメモ帳などに控えてから、このページを閉じてください。ページを開き直すと別の鍵になります。</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    document.getElementById('gen').onclick = async () => {
+      const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      const pub = await crypto.subtle.exportKey('raw', kp.publicKey);
+      const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+      document.getElementById('pub').value = b64u(pub);
+      document.getElementById('priv').value = jwk.d;
+      document.getElementById('out').hidden = false;
+      document.getElementById('gen').hidden = true;
+    };
+  </script>
+</body>
+</html>

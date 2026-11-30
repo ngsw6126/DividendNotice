@@ -4,17 +4,19 @@
   "description": "配当利回り・株価の目標達成をプッシュ通知でお知らせするWebアプリ",
   "private": true,
   "type": "module",
-  "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "PROVIDER=mock CHECK_INTERVAL_MIN=1 node src/server.js",
+    "check": "node scripts/check.mjs",
+    "vapid-keys": "web-push generate-vapid-keys",
+    "serve": "npx --yes serve public -l 5173",
     "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
-    "express": "^4.22.3",
     "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0"
   }
 }

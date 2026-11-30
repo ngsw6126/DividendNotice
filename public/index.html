@@ -5,18 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>配当アラート</title>
   <meta name="theme-color" content="#0f766e">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/icon-192.png">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <h1>配当アラート</h1>
-    <p class="sub">目標の利回り・株価になったらプッシュ通知でお知らせ</p>
+    <p class="sub">目標の利回り・株価になったらスマホに通知。平日 10時・15時ごろにチェックします。</p>
   </header>
 
   <main>
+    <p id="setup-error" class="card error" hidden></p>
+
     <section class="card" id="notify-card">
       <div class="row between">
         <div>
@@ -25,21 +27,27 @@
         </div>
         <div class="row gap">
           <button id="btn-enable" class="primary">通知をオンにする</button>
-          <button id="btn-test" class="ghost" hidden>テスト通知</button>
+          <button id="btn-test" class="ghost" hidden>テスト表示</button>
           <button id="btn-disable" class="ghost" hidden>オフ</button>
         </div>
       </div>
-      <p id="ios-hint" class="hint" hidden>iPhone/iPad：Safariの共有ボタン →「ホーム画面に追加」で開くと通知を受け取れます（iOS 16.4以降）。</p>
+      <p id="ios-hint" class="hint" hidden>iPhone/iPad：Safariの共有ボタン →「ホーム画面に追加」で追加し、ホーム画面のアイコンから開くと通知を受け取れます（iOS 16.4以降）。</p>
     </section>
 
     <section class="card">
-      <h2>銘柄を追加</h2>
+      <h2 id="form-title">銘柄を追加</h2>
       <form id="add-form" class="grid">
         <label class="span2">銘柄コード
           <input name="symbol" placeholder="例: 7203 / 8306 / AAPL" required autocomplete="off">
         </label>
+        <label class="span2">表示名（任意）
+          <input name="name" placeholder="例: トヨタ自動車" maxlength="60">
+        </label>
         <label>目標利回り（%以上）
           <input name="targetYield" type="number" step="0.01" min="0" placeholder="4.00">
+        </label>
+        <label>年間配当（手入力）
+          <input name="customDividend" type="number" step="any" min="0" placeholder="自動で調べる">
         </label>
         <label>株価（円以下）
           <input name="priceBelow" type="number" step="any" min="0" placeholder="任意">
@@ -47,23 +55,23 @@
         <label>株価（円以上）
           <input name="priceAbove" type="number" step="any" min="0" placeholder="任意">
         </label>
-        <label>年間配当（手入力）
-          <input name="customDividend" type="number" step="any" min="0" placeholder="自動取得">
-        </label>
         <label class="check"><input type="checkbox" name="notifyDividend" checked> 増配・減配を通知</label>
         <label class="check"><input type="checkbox" name="notifyEarnings" checked> 決算発表日を通知</label>
-        <button class="primary span2" type="submit">ウォッチリストに追加</button>
         <p id="add-error" class="error span2" hidden></p>
+        <div class="row gap span2">
+          <button class="primary grow" type="submit" id="add-submit">ウォッチリストに追加</button>
+          <button class="ghost" type="button" id="add-cancel" hidden>キャンセル</button>
+        </div>
       </form>
     </section>
 
     <section class="card">
       <div class="row between">
         <h2>ウォッチリスト</h2>
-        <button id="btn-check" class="ghost">今すぐチェック</button>
+        <p class="muted" id="next-check"></p>
       </div>
       <ul id="watchlist" class="list"></ul>
-      <p id="empty" class="muted" hidden>まだ銘柄がありません。上のフォームから追加してください。</p>
+      <p id="empty" class="muted" hidden>まだ銘柄がありません。上のフォームから追加してください。株価と利回りは、次のチェック（平日 10時・15時ごろ）のあとに表示されます。</p>
     </section>
 
     <section class="card">
@@ -72,26 +80,11 @@
       <p id="history-empty" class="muted" hidden>まだ通知はありません。</p>
     </section>
 
-    <p class="disclaimer">株価・配当データは Yahoo Finance から取得しています（数十分ごとに更新）。投資判断はご自身の責任でお願いします。</p>
+    <p class="disclaimer">株価・配当は Yahoo Finance から取得しています（1日2回更新）。ウォッチリストはこの端末のブラウザに結びついています。ブラウザのデータを消すと見られなくなります。投資判断はご自身の責任でお願いします。</p>
   </main>
 
-  <dialog id="edit-dialog">
-    <form method="dialog" id="edit-form" class="grid">
-      <h3 class="span2" id="edit-title">条件を編集</h3>
-      <label class="span2">表示名 <input name="name"></label>
-      <label>目標利回り（%以上） <input name="targetYield" type="number" step="0.01" min="0"></label>
-      <label>年間配当（手入力） <input name="customDividend" type="number" step="any" min="0" placeholder="自動取得"></label>
-      <label>株価（円以下） <input name="priceBelow" type="number" step="any" min="0"></label>
-      <label>株価（円以上） <input name="priceAbove" type="number" step="any" min="0"></label>
-      <label class="check"><input type="checkbox" name="notifyDividend"> 増配・減配を通知</label>
-      <label class="check"><input type="checkbox" name="notifyEarnings"> 決算発表日を通知</label>
-      <div class="row gap span2 end">
-        <button value="cancel" class="ghost">キャンセル</button>
-        <button value="save" class="primary">保存</button>
-      </div>
-    </form>
-  </dialog>
-
-  <script src="/app.js" type="module"></script>
+  <script src="config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="app.js" type="module"></script>
 </body>
 </html>

@@ -69,3 +69,9 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
   .span2 { grid-column: span 1; }
   .item .targets { grid-column: span 2; }
 }
+.na { color: var(--muted); font-weight: 400; font-size: .9rem; }
+.small { font-size: .8rem; margin-top: 2px; }
+.grow { flex: 1; }
+button.danger { border-color: var(--error); color: var(--error); }
+.item.is-hit .name { color: var(--hit); }
+#next-check { font-size: .82rem; }

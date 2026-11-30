@@ -1,80 +1,114 @@
 # 配当アラート
 
-お気に入り銘柄の **配当利回り・株価が目標に届いたら、スマホ・PCにプッシュ通知** するWebアプリです。
-増配・減配や決算発表日も通知します。メールは使いません。
+お気に入り銘柄の **配当利回り・株価が目標に届いたら、スマホ・PCに通知** するWebアプリです。
+増配・減配や決算発表日も通知します。**サーバー代は0円**、アカウント登録なしで誰でも使えます。
+
+## 仕組み（すべて無料枠で動きます）
+
+| 役割 | 使うサービス |
+|---|---|
+| 画面（Webサイト） | GitHub Pages |
+| ウォッチリストの保存 | Supabase（無料プラン） |
+| 平日10時・15時ごろの株価チェックと通知の送信 | GitHub Actions |
+| 株価・配当のデータ | Yahoo Finance |
 
 ## できること
 
-| 機能 | 内容 |
+- 銘柄コード（例: `7203`）を入れるだけでウォッチリストに登録（米国株は `AAPL` など）
+- 「利回り○%以上」「株価○円以下／以上」になったら通知
+- 増配・減配、決算発表日（決まったとき・当日）も通知
+- 条件を **満たした回に1回だけ** 通知。条件から外れて、また満たせば再び通知
+- 使う人ごとに別々のウォッチリスト（他の人からは見えません）
+
+---
+
+## はじめての設定（30分ほど）
+
+### 1. Supabase（データの保存先）を用意する
+
+1. https://supabase.com で無料アカウントを作り、**New project** を作ります（Region は `Northeast Asia (Tokyo)`）。
+2. 左のメニューの **SQL Editor** を開き、このリポジトリの [`supabase/schema.sql`](supabase/schema.sql) の中身をすべて貼り付けて **Run** を押します。
+3. **Authentication → Sign In / Providers** で、**Allow anonymous sign-ins** をオンにして保存します。
+4. **Project Settings → API**（または **API Keys**）から、次の3つを控えます。
+   - Project URL（`https://xxxx.supabase.co`）
+   - `anon` `public` キー（または Publishable key）… 公開してよいキー
+   - `service_role` キー（または Secret key）… **人に見せてはいけないキー**
+
+### 2. GitHub Pages（画面）をオンにする
+
+1. このリポジトリの **Settings → Pages** を開き、Source を **GitHub Actions** にします。
+2. **Actions** タブ →「画面を公開」→ **Run workflow** を押します。
+3. 数分後、`https://<ユーザー名>.github.io/dividendNotice/` で画面が開けます。
+
+### 3. 通知用の鍵を作る
+
+1. `https://<ユーザー名>.github.io/dividendNotice/keys.html` を開き、「鍵を作る」を押します。
+2. 表示された **公開鍵** と **秘密鍵** を控えます（鍵は端末の中で作られ、どこにも送信されません）。
+
+### 4. GitHub に秘密の値を登録する
+
+**Settings → Secrets and variables → Actions → New repository secret** で、次の5つを登録します。
+
+| Name | 値 |
 |---|---|
-| ウォッチリスト | 銘柄コード（例: `7203`）を入れるだけで登録。米国株は `AAPL` のように入力 |
-| 利回りアラート | 「予想利回り ○%以上」になったら通知 |
-| 株価アラート | 「○円以下」「○円以上」になったら通知 |
-| 増配・減配 | 年間配当予想が変わったら通知 |
-| 決算発表 | 発表日が決まったとき、発表日当日に通知 |
-| 通知履歴 | アプリ内で過去の通知を確認 |
-| 配当の手入力 | 会社予想を自分で入れたいときは「年間配当（手入力）」が優先されます |
+| `SUPABASE_URL` | 手順1の Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | 手順1の service_role キー |
+| `VAPID_PUBLIC_KEY` | 手順3の公開鍵 |
+| `VAPID_PRIVATE_KEY` | 手順3の秘密鍵 |
+| `VAPID_SUBJECT` | `mailto:` に続けて運営者の連絡先メールアドレス（例: `mailto:you@example.com`） |
 
-- 条件を **満たした瞬間に1回だけ** 通知します。条件から外れて、また満たせば再び通知します。
-- 株価は既定で **30分ごと** にチェックします（「今すぐチェック」ボタンもあります）。
-- アカウント登録は不要です。端末ごとにIDを自動で作ります。
+### 5. 画面の設定ファイルを書き換える
 
-## 通知の仕組み
+[`public/config.js`](public/config.js) を GitHub 上で開き、鉛筆マーク（Edit）から3か所を埋めて **Commit changes** を押します。
+数分で画面に反映されます。
 
-Web Push（ブラウザのプッシュ通知）を使います。アプリを閉じていても届きます。
+```js
+window.APP_CONFIG = {
+  supabaseUrl: 'https://xxxx.supabase.co',
+  supabaseAnonKey: 'anon public キー',
+  vapidPublicKey: '手順3の公開鍵',
+};
+```
 
-- **Android / PC（Chrome・Edge・Firefox）**: 「通知をオンにする」を押して許可するだけ
-- **iPhone / iPad（iOS 16.4以降）**: Safariで開き、共有ボタン →「ホーム画面に追加」→ ホーム画面のアイコンから開いて「通知をオンにする」
+### 6. 動作確認
 
-## 起動方法
+1. 画面を開き、「通知をオンにする」を押して許可します。
+2. 銘柄を1つ追加します（すぐ通知を試したいときは、目標利回りを `0.1` のように低くします）。
+3. **Actions** タブ →「株価チェック」→ **Run workflow** を押します。
+4. 1〜2分で通知が届き、画面に株価と利回りが表示されれば完了です。
 
-Node.js 18以上が必要です。
+---
+
+## 使い方
+
+- **PC・Android**: 画面を開いて「通知をオンにする」を押すだけです。
+- **iPhone / iPad（iOS 16.4以降）**: Safari で開き、共有ボタン →「ホーム画面に追加」を選びます。ホーム画面のアイコンから開いて「通知をオンにする」を押します。
+- ウォッチリストは、**その端末のブラウザ** に結びついています。ブラウザのデータを消したり別の端末で開いたりすると、別の人として扱われます。
+
+## 無料枠について・注意
+
+- **GitHub Actions**: 公開リポジトリなら無料です。予約実行は混雑時に数分〜30分ほど遅れることがあります。
+  リポジトリに **60日間更新がない** と、予約実行が自動で止まります。GitHub からメールが届くので、Actions タブで再開してください。
+- **Supabase**: 無料プランは、**1週間使われない** とプロジェクトが一時停止します（平日に毎日チェックが動いていれば止まりません）。
+- **株価データ**: Yahoo Finance の非公式な仕組みを使っています。仕様変更で取れなくなることがあります。予想配当が取れない銘柄は、過去1年の実績配当で利回りを計算します。会社予想を使いたいときは「年間配当（手入力）」に入れてください。
+- 投資判断はご自身の責任でお願いします。
+
+## 開発者向け
+
+```
+public/                画面（GitHub Pages で公開。PWA と Service Worker で通知を受信）
+public/keys.html       通知用の鍵（VAPID）を作るページ
+scripts/check.mjs      株価チェックと通知の送信（GitHub Actions から実行）
+src/checker.js         通知条件の判定（利回り・株価・増減配・決算）
+src/provider.js        株価・配当の取得（Yahoo Finance / デモ）
+supabase/schema.sql    テーブルと権限（行レベルセキュリティ）
+.github/workflows/     check.yml（平日 9:53・14:53 JST）、pages.yml（画面の公開）
+```
 
 ```bash
 npm install
-npm start            # http://localhost:3000
+npm test                                   # 判定ロジックのテスト
+PROVIDER=mock SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
+VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... npm run check   # デモデータでチェックを実行
+npm run serve                              # 画面を http://localhost:5173 で確認
 ```
-
-デモデータで動きを試す（株価が数分周期で上下し、通知が出やすくなります）:
-
-```bash
-npm run dev          # 1分ごとにチェック
-```
-
-テスト:
-
-```bash
-npm test
-```
-
-### 公開するとき
-
-プッシュ通知は **HTTPS** でないと動きません（`localhost` だけは例外）。Render、Railway、Fly.io、VPS + Caddy などHTTPSが使える場所で動かしてください。
-`data/` フォルダ（ウォッチリストと通知の鍵）は消えない場所に置いてください。
-
-### 設定（環境変数）
-
-| 変数 | 既定値 | 説明 |
-|---|---|---|
-| `PORT` | `3000` | 待ち受けポート |
-| `CHECK_INTERVAL_MIN` | `30` | チェック間隔（分） |
-| `DATA_DIR` | `./data` | データ保存先 |
-| `PROVIDER` | `yahoo` | `mock` にするとデモデータ |
-| `VAPID_SUBJECT` | `mailto:admin@example.com` | 運営者の連絡先（プッシュ配信サービスに送られます。公開時は自分のものに変更） |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | 自動生成 | 未設定なら初回起動時に作って `data/vapid.json` に保存 |
-
-## 構成
-
-```
-src/server.js    APIサーバーと定期チェック
-src/checker.js   通知条件の判定（利回り・株価・増減配・決算）
-src/provider.js  株価・配当の取得（Yahoo Finance / デモ）
-src/push.js      Web Push 送信
-src/store.js     JSONファイル保存
-public/          画面（PWA、Service Worker で通知を受信）
-```
-
-## 注意
-
-- 株価・配当は Yahoo Finance の非公式APIから取得しています。仕様が変わると取れなくなることがあります。予想配当が取れない銘柄は、過去1年の実績配当で利回りを計算します。正確な会社予想を使いたい場合は「年間配当（手入力）」を使ってください。
-- 投資判断はご自身の責任でお願いします。
