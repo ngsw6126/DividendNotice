@@ -12,8 +12,9 @@ drop policy if exists "read last run" on public.app_state;
 create policy "read last run" on public.app_state for select to authenticated using (key = 'last_run');
 
 create or replace function public.dispatch_stock_check() returns void
-language sql security definer set search_path = public as $$
-  select net.http_post(
+language plpgsql security definer set search_path = public as $$
+begin
+  perform net.http_post(
     url := 'https://api.github.com/repos/ngsw6126/DividendNotice/actions/workflows/check.yml/dispatches',
     headers := jsonb_build_object(
       'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'gh_token'),
@@ -24,6 +25,7 @@ language sql security definer set search_path = public as $$
     ),
     body := '{"ref":"main","inputs":{"source":"auto"}}'::jsonb
   );
+end;
 $$;
 revoke all on function public.dispatch_stock_check() from public, anon, authenticated;
 
