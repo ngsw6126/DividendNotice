@@ -272,6 +272,64 @@ $('#watchlist').onclick = async (e) => {
   }
 };
 
+// ---------- "今すぐ更新" ----------
+let refreshTimer = null;
+function setRefreshStatus(msg) {
+  $('#refresh-status').textContent = msg || '';
+  $('#refresh-status').hidden = !msg;
+}
+
+$('#btn-refresh').onclick = async () => {
+  const btn = $('#btn-refresh');
+  btn.disabled = true;
+  setRefreshStatus('チェックを依頼しています…');
+  try {
+    const { data } = await sb.auth.getSession();
+    const res = await fetch(`${cfg.supabaseUrl.replace(/\/+$/, '')}/functions/v1/check-now`, {
+      method: 'POST',
+      headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${data.session?.access_token || ''}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 202) {
+      waitForUpdate(new Date(body.startedAt || Date.now()).getTime());
+      return;
+    }
+    if (res.status === 429) {
+      const min = Math.ceil((body.retryAfterSec || 60) / 60);
+      setRefreshStatus(`少し前に更新したばかりです。あと${min}分ほどで、もう一度押せます。`);
+      // Results of a run that is still in progress will show up soon, so reload once in a while
+      setTimeout(() => { loadWatchlist().catch(() => {}); loadHistory(); }, 30000);
+    } else if (res.status === 404) {
+      setRefreshStatus('「今すぐ更新」の設定がまだ済んでいません。');
+    } else {
+      setRefreshStatus(`更新を始められませんでした（${body.error || res.status}）`);
+    }
+  } catch {
+    setRefreshStatus('更新を始められませんでした。通信状態を確認してください。');
+  }
+  btn.disabled = false;
+};
+
+// GitHub Actions takes 1–2 minutes to finish, so reload every 15 seconds and stop when the data is newer
+function waitForUpdate(startedAt) {
+  const btn = $('#btn-refresh');
+  const until = Date.now() + 4 * 60e3;
+  setRefreshStatus('株価を調べています（1〜2分かかります）…');
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(async () => {
+    await loadWatchlist().catch(() => {});
+    const done = items.length === 0 || items.some((i) => i.quote?.checkedAt && new Date(i.quote.checkedAt).getTime() >= startedAt - 5000);
+    if (done || Date.now() > until) {
+      clearInterval(refreshTimer);
+      loadHistory();
+      setRefreshStatus(done ? '最新の株価に更新しました。' : '時間がかかっています。少したってから画面を開き直してください。');
+      btn.disabled = false;
+      setTimeout(() => setRefreshStatus(''), 15000);
+    }
+  }, 15000);
+}
+
 // Refresh when a notification arrives while the app is open
 navigator.serviceWorker?.addEventListener('message', (e) => {
   if (e.data?.type === 'push') { loadWatchlist(); loadHistory(); }

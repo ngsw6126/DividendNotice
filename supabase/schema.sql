@@ -79,3 +79,12 @@ grant select, insert, update, delete on public.watchlist, public.subscriptions t
 grant select on public.alerts to authenticated;
 grant select, insert, update, delete on public.watchlist, public.subscriptions, public.alerts to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- Records when "今すぐ更新" was last pressed (used only by the Edge Function)
+create table if not exists public.app_state (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_state enable row level security;
+grant select, insert, update, delete on public.app_state to service_role;

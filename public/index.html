@@ -68,8 +68,10 @@
     <section class="card">
       <div class="row between">
         <h2>ウォッチリスト</h2>
-        <p class="muted" id="next-check"></p>
+        <button class="ghost" id="btn-refresh" type="button">今すぐ更新</button>
       </div>
+      <p class="muted" id="next-check"></p>
+      <p class="muted" id="refresh-status" hidden></p>
       <ul id="watchlist" class="list"></ul>
       <p id="empty" class="muted" hidden>まだ銘柄がありません。上のフォームから追加してください。株価と利回りは、次のチェック（平日 10時・15時ごろ）のあとに表示されます。</p>
     </section>
@@ -80,7 +82,7 @@
       <p id="history-empty" class="muted" hidden>まだ通知はありません。</p>
     </section>
 
-    <p class="disclaimer">株価・配当は Yahoo Finance から取得しています（1日2回更新）。ウォッチリストはこの端末のブラウザに結びついています。ブラウザのデータを消すと見られなくなります。投資判断はご自身の責任でお願いします。</p>
+    <p class="disclaimer">株価・配当は Yahoo Finance から取得しています（平日1日2回と「今すぐ更新」のとき）。ウォッチリストはこの端末のブラウザに結びついています。ブラウザのデータを消すと見られなくなります。投資判断はご自身の責任でお願いします。</p>
   </main>
 
   <script src="config.js"></script>

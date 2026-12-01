@@ -17,6 +17,7 @@
 - 銘柄コード（例: `7203`）を入れるだけでウォッチリストに登録（米国株は `AAPL` など）
 - 「利回り○%以上」「株価○円以下／以上」になったら通知
 - 増配・減配、決算発表日（決まったとき・当日）も通知
+- 平日 10時・15時ごろの自動チェックに加えて、「今すぐ更新」ボタンでいつでもチェック
 - 条件を **満たした回に1回だけ** 通知。条件から外れて、また満たせば再び通知
 - 使う人ごとに別々のウォッチリスト（他の人からは見えません）
 
@@ -77,6 +78,18 @@ window.APP_CONFIG = {
 3. **Actions** タブ →「株価チェック」→ **Run workflow** を押します。
 4. 1〜2分で通知が届き、画面に株価と利回りが表示されれば完了です。
 
+### 7.（任意）「今すぐ更新」ボタンを使えるようにする
+
+1. **GitHub でトークンを作る**: Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token
+   - Repository access: **Only select repositories** → このリポジトリだけ
+   - Permissions → Repository permissions → **Actions: Read and write**
+2. **Supabase で SQL を実行**: [`supabase/schema.sql`](supabase/schema.sql) の最後にある `app_state` の部分を SQL Editor で実行します。
+3. **Supabase に関数を登録**: Edge Functions → Deploy a new function → Via Editor。名前を `check-now` にし、[`supabase/functions/check-now/index.ts`](supabase/functions/check-now/index.ts) の中身を貼り付けて Deploy します。
+4. 関数の設定で **Verify JWT（JWT の検証）をオフ** にします（ログインの確認は関数の中で行います）。
+5. **Edge Functions → Secrets** に、Name `GH_TOKEN`、Value に手順1のトークンを登録します。
+
+ボタンは全員合わせて **10分に1回** まで押せます。押してから1〜2分で、画面の株価が新しくなります。
+
 ---
 
 ## 使い方
@@ -102,6 +115,7 @@ scripts/check.mjs      株価チェックと通知の送信（GitHub Actions か
 src/checker.js         通知条件の判定（利回り・株価・増減配・決算）
 src/provider.js        株価・配当の取得（Yahoo Finance / デモ）
 supabase/schema.sql    テーブルと権限（行レベルセキュリティ）
+supabase/functions/check-now/  「今すぐ更新」ボタン用の Edge Function
 .github/workflows/     check.yml（平日 9:53・14:53 JST）、pages.yml（画面の公開）
 ```
 
