@@ -53,7 +53,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function main() {
   const rows = await sb('watchlist?select=*');
   const subs = await sb('subscriptions?select=*');
-  console.log(`銘柄 ${rows.length}件 / 通知先 ${subs.length}台`);
+  console.log(`銘柄 ${rows.length}件 / 通知先 ${subs.length}台 / 利用者 ${new Set(rows.map((r) => r.user_id)).size}人`);
 
   // Fetch each symbol only once
   const provider = createProvider();
@@ -93,12 +93,17 @@ async function main() {
     const payload = list.length === 1
       ? { title: list[0].title, body: list[0].body, tag: `${list[0].symbol}-${list[0].type}` }
       : { title: `配当アラート ${list.length}件`, body: list.map((a) => a.title).join('\n'), tag: 'multi' };
-    for (const s of subs.filter((x) => x.user_id === userId)) {
+    const mine = subs.filter((x) => x.user_id === userId);
+    if (!mine.length) console.log(`通知先が未登録の利用者がいます（${list.length}件の通知を送れませんでした）。同じ画面で「通知をオンにする」が必要です`);
+    for (const s of mine) {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 6 * 3600 });
         sent++;
       } catch (e) {
-        if (e.statusCode === 404 || e.statusCode === 410) await sb(`subscriptions?id=eq.${s.id}`, { method: 'DELETE' });
+        if (e.statusCode === 404 || e.statusCode === 410) {
+          console.log('期限切れの通知先を削除しました（その端末でもう一度「通知をオンにする」が必要です）');
+          await sb(`subscriptions?id=eq.${s.id}`, { method: 'DELETE' });
+        }
         else console.error('push error', e.statusCode, e.body || e.message);
       }
     }
