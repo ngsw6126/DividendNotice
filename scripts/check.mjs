@@ -11,13 +11,19 @@ const env = (k) => {
   return v;
 };
 const SB_URL = env('SUPABASE_URL').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
-const SB_KEY = env('SUPABASE_SERVICE_ROLE_KEY');
+const SB_KEY = env('SUPABASE_SERVICE_ROLE_KEY').trim();
 webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.com', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
 
 export async function sb(path, { method = 'GET', body } = {}) {
   const res = await fetch(`${SB_URL}/rest/v1/${path}`, {
     method,
-    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    // New-format keys (sb_secret_...) go only in the apikey header; old-format keys (JWT) also need the Authorization header
+    headers: {
+      apikey: SB_KEY,
+      ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}),
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) throw new Error(`Supabase ${method} ${path}: ${res.status} ${await res.text()}`);
