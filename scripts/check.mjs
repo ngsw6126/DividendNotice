@@ -12,7 +12,18 @@ const env = (k) => {
 };
 const SB_URL = env('SUPABASE_URL').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
 const SB_KEY = env('SUPABASE_SERVICE_ROLE_KEY').trim();
-webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.com', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
+// Normalize VAPID_SUBJECT: accept a bare email address, a full-width colon, or stray spaces
+function vapidSubject(raw) {
+  const v = String(raw || '').trim().replace(/\s+/g, '').replace(/：/g, ':');
+  const fallback = 'mailto:admin@example.com';
+  if (!v) return fallback;
+  const candidate = /^(mailto:|https:\/\/)/i.test(v) ? v.replace(/^mailto:/i, 'mailto:') : (v.includes('@') ? `mailto:${v}` : v);
+  try { new URL(candidate); return candidate; } catch {
+    console.warn('VAPID_SUBJECT の形式が正しくないため、仮の連絡先を使います（mailto:メールアドレス の形で登録してください）');
+    return fallback;
+  }
+}
+webpush.setVapidDetails(vapidSubject(process.env.VAPID_SUBJECT), env('VAPID_PUBLIC_KEY').trim(), env('VAPID_PRIVATE_KEY').trim());
 
 export async function sb(path, { method = 'GET', body } = {}) {
   const res = await fetch(`${SB_URL}/rest/v1/${path}`, {
