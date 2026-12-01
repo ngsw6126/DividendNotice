@@ -72,3 +72,10 @@ drop trigger if exists watchlist_limit on public.watchlist;
 create trigger watchlist_limit before insert on public.watchlist for each row execute function public.limit_rows();
 drop trigger if exists subscriptions_limit on public.subscriptions;
 create trigger subscriptions_limit before insert on public.subscriptions for each row execute function public.limit_rows();
+
+-- Table access grants (new Supabase projects do not grant these automatically)
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on public.watchlist, public.subscriptions to authenticated;
+grant select on public.alerts to authenticated;
+grant select, insert, update, delete on public.watchlist, public.subscriptions, public.alerts to service_role;
+grant usage, select on all sequences in schema public to service_role;
