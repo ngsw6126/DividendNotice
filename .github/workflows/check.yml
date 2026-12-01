@@ -3,9 +3,14 @@ name: 株価チェック
 on:
   schedule:
     # Times are in UTC. 00:53 and 05:53 UTC = 9:53 and 14:53 Japan time (weekdays)
-    # GitHub may start scheduled runs a few minutes to about 30 minutes late
+    # GitHub may start scheduled runs late or skip them, so Supabase Cron also starts this (see README)
     - cron: '53 0,5 * * 1-5'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'auto（定期）/ manual（手動）'
+        required: false
+        default: manual
 
 concurrency:
   group: check
@@ -29,3 +34,4 @@ jobs:
           VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          CHECK_SOURCE: ${{ github.event_name == 'schedule' && 'auto' || inputs.source || 'manual' }}

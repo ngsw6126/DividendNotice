@@ -50,6 +50,22 @@ const toItem = (r) => ({
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Save the run result so the app can show it ("前回のチェック")
+async function recordRun(info) {
+  try {
+    await fetch(`${SB_URL}/rest/v1/app_state?on_conflict=key`, {
+      method: 'POST',
+      headers: {
+        apikey: SB_KEY,
+        ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}),
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify({ key: 'last_run', value: { source: process.env.CHECK_SOURCE || 'manual', ...info }, updated_at: new Date().toISOString() }),
+    });
+  } catch (e) { console.error('実行記録の保存に失敗:', e.message); }
+}
+
 async function main() {
   const rows = await sb('watchlist?select=*');
   const subs = await sb('subscriptions?select=*');
@@ -114,6 +130,12 @@ async function main() {
   await sb(`alerts?at=lt.${old}`, { method: 'DELETE' });
 
   console.log(`通知 ${alerts.length}件 / 送信 ${sent}回`);
+  const failed = rows.filter((r) => !quotes[r.symbol]).length;
+  await recordRun({ at: now.toISOString(), ok: true, stocks: rows.length, failed, alerts: alerts.length, sent });
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch(async (e) => {
+  console.error(e);
+  await recordRun({ at: new Date().toISOString(), ok: false, error: String(e.message || e).slice(0, 200) });
+  process.exit(1);
+});

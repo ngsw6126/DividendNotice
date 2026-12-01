@@ -88,3 +88,8 @@ create table if not exists public.app_state (
 );
 alter table public.app_state enable row level security;
 grant select, insert, update, delete on public.app_state to service_role;
+
+-- Let the app read only the "last run" record
+grant select on public.app_state to authenticated;
+drop policy if exists "read last run" on public.app_state;
+create policy "read last run" on public.app_state for select to authenticated using (key = 'last_run');

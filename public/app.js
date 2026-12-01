@@ -168,6 +168,7 @@ function renderWatchlist() {
 }
 
 async function loadWatchlist() {
+  loadLastRun().catch(() => {});
   const { data, error } = await sb.from('watchlist').select('*').order('created_at');
   if (error) throw new Error(error.message);
   items = data;
@@ -271,6 +272,43 @@ $('#watchlist').onclick = async (e) => {
     setTimeout(() => { if (armedDelete === id) { armedDelete = null; renderWatchlist(); } }, 4000);
   }
 };
+
+// ---------- Last check (lets the user see that scheduled checks ran) ----------
+// The most recent scheduled time (weekdays 9:53 / 14:53 JST) that is more than 40 minutes ago
+function lastScheduledBefore(nowMs) {
+  const jst = 9 * 3600e3, limit = nowMs - 40 * 60e3;
+  for (let i = 0; i < 8; i++) {
+    const day = Math.floor((nowMs + jst) / 86400e3) * 86400e3 - i * 86400e3;
+    const wd = new Date(day).getUTCDay();
+    if (wd === 0 || wd === 6) continue;
+    for (const m of [14 * 60 + 53, 9 * 60 + 53]) {
+      const t = day + m * 60e3 - jst;
+      if (t <= limit) return t;
+    }
+  }
+  return null;
+}
+const fmtTime = (d) => `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+async function loadLastRun() {
+  const el = $('#last-run');
+  const { data } = await sb.from('app_state').select('value').eq('key', 'last_run').maybeSingle();
+  const v = data?.value;
+  el.classList.remove('warn');
+  if (!v?.at) { el.hidden = true; return; }
+  const at = new Date(v.at);
+  const how = v.source === 'auto' ? '自動' : '手動';
+  let text = v.ok
+    ? `前回のチェック ${fmtTime(at)}（${how}）・正常${v.failed ? `（${v.failed}銘柄は株価を取得できず）` : ''}`
+    : `前回のチェック ${fmtTime(at)}（${how}）・エラーで止まりました`;
+  const due = lastScheduledBefore(Date.now());
+  if (due && at.getTime() < due - 2 * 60e3) {
+    text = `⚠ ${fmtTime(new Date(due))} の定期チェックが動いていないようです（${text}）`;
+    el.classList.add('warn');
+  } else if (!v.ok) el.classList.add('warn');
+  el.textContent = text;
+  el.hidden = false;
+}
 
 // ---------- "今すぐ更新" ----------
 let refreshTimer = null;
