@@ -93,7 +93,9 @@ window.APP_CONFIG = {
 ### 8. 定期チェックを確実に動かす（Supabase Cron）
 
 GitHub の予約実行は、混雑時に遅れたり飛ばされたりします。Supabase の Cron から毎日決まった時刻に GitHub へ実行を依頼すると確実です。
-[`supabase/cron.sql`](supabase/cron.sql) の `ここにトークンを貼る` を、手順7で作った GitHub トークンに書き換えて、SQL Editor で実行します。
+1. Supabase の **Integrations → Vault → Add new secret** で、Name `gh_token`、Secret に手順7の GitHub トークンを登録します。
+2. [`supabase/cron.sql`](supabase/cron.sql) の中身を SQL Editor で実行します。
+3. 試しに `select public.dispatch_stock_check();` を実行すると、すぐにチェックが始まります。
 
 アプリのウォッチリストの上に「前回のチェック 12/1 9:53（自動）・正常」と表示されます。予定の時刻を過ぎても動いていないときは ⚠ で知らせます。
 

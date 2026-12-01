@@ -1,13 +1,15 @@
 -- Asks GitHub to run the stock check on weekdays at 9:53 and 14:53 (Japan time)
--- Replace 「ここにトークンを貼る」 with your GitHub token (github_pat_...), then run once in the SQL Editor
--- (Running it again with a new token updates it)
+-- Beforehand, register the GitHub token (github_pat_...) in Supabase's Vault under the name gh_token
+--   Dashboard: Integrations → Vault → Add new secret (Name: gh_token)
+--   To do it in SQL instead: select vault.create_secret('github_pat_...', 'gh_token');
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
--- Store the token in Supabase's encrypted vault
-delete from vault.secrets where name = 'gh_token';
-select vault.create_secret('ここにトークンを貼る', 'gh_token');
+-- Let the app read only the "last run" record
+grant select on public.app_state to authenticated;
+drop policy if exists "read last run" on public.app_state;
+create policy "read last run" on public.app_state for select to authenticated using (key = 'last_run');
 
 create or replace function public.dispatch_stock_check() returns void
 language sql security definer set search_path = public as $$
