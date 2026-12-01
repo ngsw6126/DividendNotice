@@ -82,14 +82,17 @@ async function main() {
 
   // Use the Japanese name for Japanese stocks (fetch only names not yet known)
   const jpNames = {};
+  let jpFetched = 0, jpMissed = 0;
   for (const r of rows) if (r.state?.jpName) jpNames[r.symbol] = r.state.jpName;
   for (const s of Object.keys(quotes)) {
-    if (!jpNames[s] && process.env.PROVIDER !== 'mock') {
-      try { jpNames[s] = await fetchJapaneseName(s); } catch (e) { console.error(`日本語名の取得失敗 ${s}: ${e.message}`); }
+    if (!jpNames[s] && /\.T$/.test(s) && process.env.PROVIDER !== 'mock') {
+      try { jpNames[s] = await fetchJapaneseName(s); } catch { jpNames[s] = null; }
+      if (jpNames[s]) jpFetched++; else jpMissed++;
       await sleep(300);
     }
     if (jpNames[s]) quotes[s].name = jpNames[s];
   }
+  if (jpFetched || jpMissed) console.log(`日本語名 取得 ${jpFetched}件 / 取得できず ${jpMissed}件`);
 
   const now = new Date();
   const alerts = [];
