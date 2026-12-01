@@ -38,11 +38,11 @@
 
 1. このリポジトリの **Settings → Pages** を開き、Source を **GitHub Actions** にします。
 2. **Actions** タブ →「画面を公開」→ **Run workflow** を押します。
-3. 数分後、`https://<ユーザー名>.github.io/dividendNotice/` で画面が開けます。
+3. 数分後、`https://<ユーザー名>.github.io/DividendNotice/` で画面が開けます。
 
 ### 3. 通知用の鍵を作る
 
-1. `https://<ユーザー名>.github.io/dividendNotice/keys.html` を開き、「鍵を作る」を押します。
+1. `https://<ユーザー名>.github.io/DividendNotice/keys.html` を開き、「鍵を作る」を押します。
 2. 表示された **公開鍵** と **秘密鍵** を控えます（鍵は端末の中で作られ、どこにも送信されません）。
 
 ### 4. GitHub に秘密の値を登録する
