@@ -64,3 +64,11 @@ test('決算発表: 日程確定と当日', () => {
   r = evaluate(item, q({ earningsDate: '2026-12-05' }), r.state, day);
   assert.equal(r.events.length, 0);
 });
+
+test('日本語の会社名を取り出す', async () => {
+  const { parseJapaneseName } = await import('../src/provider.js');
+  assert.equal(parseJapaneseName('<title>トヨタ自動車(株)【7203】：株価・株式情報 - Yahoo!ファイナンス</title>'), 'トヨタ自動車');
+  assert.equal(parseJapaneseName('<title>ＫＤＤＩ（株）【9433】：株価</title>'), 'KDDI');
+  assert.equal(parseJapaneseName('<title>(株)三菱UFJフィナンシャル・グループ【8306】</title>'), '三菱UFJフィナンシャル・グループ');
+  assert.equal(parseJapaneseName('<title>Yahoo!ファイナンス</title>'), null);
+});

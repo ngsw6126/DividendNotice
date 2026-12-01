@@ -42,7 +42,7 @@ function nextCheck() {
     const day = Math.floor((now + jst) / 86400e3) * 86400e3 + i * 86400e3;
     const wd = new Date(day).getUTCDay();
     if (wd === 0 || wd === 6) continue;
-    for (const m of [9 * 60 + 53, 14 * 60 + 53]) {
+    for (const m of [9 * 60 + 53, 12 * 60, 14 * 60 + 53]) {
       const t = day + m * 60e3 - jst;
       if (t > now) return new Date(t);
     }
@@ -274,14 +274,14 @@ $('#watchlist').onclick = async (e) => {
 };
 
 // ---------- Last check (lets the user see that scheduled checks ran) ----------
-// The most recent scheduled time (weekdays 9:53 / 14:53 JST) that is more than 40 minutes ago
+// The most recent scheduled time (weekdays 9:53 / 12:00 / 14:53 JST) that is more than 40 minutes ago
 function lastScheduledBefore(nowMs) {
   const jst = 9 * 3600e3, limit = nowMs - 40 * 60e3;
   for (let i = 0; i < 8; i++) {
     const day = Math.floor((nowMs + jst) / 86400e3) * 86400e3 - i * 86400e3;
     const wd = new Date(day).getUTCDay();
     if (wd === 0 || wd === 6) continue;
-    for (const m of [14 * 60 + 53, 9 * 60 + 53]) {
+    for (const m of [14 * 60 + 53, 12 * 60, 9 * 60 + 53]) {
       const t = day + m * 60e3 - jst;
       if (t <= limit) return t;
     }

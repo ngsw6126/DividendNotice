@@ -2,9 +2,10 @@ name: 株価チェック
 
 on:
   schedule:
-    # Times are in UTC. 00:53 and 05:53 UTC = 9:53 and 14:53 Japan time (weekdays)
+    # Times are in UTC. 00:53 / 03:00 / 05:53 UTC = 9:53 / 12:00 / 14:53 Japan time (weekdays)
     # GitHub may start scheduled runs late or skip them, so Supabase Cron also starts this (see README)
     - cron: '53 0,5 * * 1-5'
+    - cron: '0 3 * * 1-5'
   workflow_dispatch:
     inputs:
       source:

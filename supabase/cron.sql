@@ -1,4 +1,4 @@
--- Asks GitHub to run the stock check on weekdays at 9:53 and 14:53 (Japan time)
+-- Asks GitHub to run the stock check on weekdays at 9:53, 12:00 and 14:53 (Japan time)
 -- Beforehand, register the GitHub token (github_pat_...) in Supabase's Vault under the name gh_token
 --   Dashboard: Integrations → Vault → Add new secret (Name: gh_token)
 --   To do it in SQL instead: select vault.create_secret('github_pat_...', 'gh_token');
@@ -29,6 +29,7 @@ end;
 $$;
 revoke all on function public.dispatch_stock_check() from public, anon, authenticated;
 
--- Times are in UTC: 00:53 = 9:53 and 05:53 = 14:53 Japan time (weekdays)
+-- Times are in UTC: 00:53 = 9:53, 03:00 = 12:00, 05:53 = 14:53 Japan time (weekdays)
 select cron.schedule('dividend-check-morning', '53 0 * * 1-5', 'select public.dispatch_stock_check()');
+select cron.schedule('dividend-check-noon', '0 3 * * 1-5', 'select public.dispatch_stock_check()');
 select cron.schedule('dividend-check-afternoon', '53 5 * * 1-5', 'select public.dispatch_stock_check()');

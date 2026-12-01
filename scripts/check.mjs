@@ -2,7 +2,7 @@
 // Required environment variables: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 // Optional: VAPID_SUBJECT, PROVIDER=mock (demo data)
 import * as webpush from 'web-push';
-import { createProvider } from '../src/provider.js';
+import { createProvider, fetchJapaneseName } from '../src/provider.js';
 import { evaluate, annualDividend, dividendYield } from '../src/checker.js';
 
 const env = (k) => {
@@ -80,6 +80,17 @@ async function main() {
     await sleep(500);
   }
 
+  // Use the Japanese name for Japanese stocks (fetch only names not yet known)
+  const jpNames = {};
+  for (const r of rows) if (r.state?.jpName) jpNames[r.symbol] = r.state.jpName;
+  for (const s of Object.keys(quotes)) {
+    if (!jpNames[s] && process.env.PROVIDER !== 'mock') {
+      try { jpNames[s] = await fetchJapaneseName(s); } catch (e) { console.error(`日本語名の取得失敗 ${s}: ${e.message}`); }
+      await sleep(300);
+    }
+    if (jpNames[s]) quotes[s].name = jpNames[s];
+  }
+
   const now = new Date();
   const alerts = [];
   for (const r of rows) {
@@ -90,6 +101,7 @@ async function main() {
       continue;
     }
     const { events, state } = evaluate(item, q, r.state || {}, now);
+    if (jpNames[r.symbol]) state.jpName = jpNames[r.symbol];
     const quote = {
       name: q.name, price: q.price, currency: q.currency, earningsDate: q.earningsDate,
       annualDividend: annualDividend(item, q), yield: dividendYield(item, q),

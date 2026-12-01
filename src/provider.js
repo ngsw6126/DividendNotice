@@ -121,6 +121,29 @@ class MockProvider {
   }
 }
 
+// Japanese company name (Japanese stocks only). Read from the title of the Yahoo!ファイナンス (Japan) page.
+// Example title: "トヨタ自動車(株)【7203】：株価・株式情報 - Yahoo!ファイナンス" → "トヨタ自動車"
+export function parseJapaneseName(html) {
+  const m = String(html).match(/<title[^>]*>\s*([^<【]+?)\s*【[0-9A-Z]{4}】/);
+  if (!m) return null;
+  const name = m[1]
+    .normalize('NFKC') // Convert full-width letters and digits to half-width (ＫＤＤＩ → KDDI)
+    .replace(/&amp;/g, '&')
+    .replace(/[（(]株[）)]/g, '')
+    .replace(/^株式会社\s*|\s*株式会社$/g, '')
+    .trim();
+  return name || null;
+}
+
+export async function fetchJapaneseName(symbol) {
+  if (!/^[0-9]{3}[0-9A-Z]\.T$/.test(symbol)) return null;
+  const res = await fetch(`https://finance.yahoo.co.jp/quote/${encodeURIComponent(symbol)}`, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36', 'Accept-Language': 'ja' },
+  });
+  if (!res.ok) return null;
+  return parseJapaneseName(await res.text());
+}
+
 export function createProvider(kind = process.env.PROVIDER) {
   return kind === 'mock' ? new MockProvider() : new YahooProvider();
 }
