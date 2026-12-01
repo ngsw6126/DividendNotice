@@ -10,7 +10,7 @@ const env = (k) => {
   if (!v) { console.error(`環境変数 ${k} が設定されていません`); process.exit(1); }
   return v;
 };
-const SB_URL = env('SUPABASE_URL').replace(/\/$/, '');
+const SB_URL = env('SUPABASE_URL').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
 const SB_KEY = env('SUPABASE_SERVICE_ROLE_KEY');
 webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@example.com', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'));
 
