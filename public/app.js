@@ -173,6 +173,7 @@ async function loadWatchlist() {
   if (error) throw new Error(error.message);
   items = data;
   renderWatchlist();
+  applyDefaultFold();
 }
 
 async function loadHistory() {
@@ -197,6 +198,22 @@ function formRow(form) {
   };
 }
 
+// ---------- Collapse / expand the "銘柄を追加" card ----------
+// Default: collapsed when there are stocks, open when there are none. A toggle by the user is remembered on this device
+let foldPref = null;
+try { foldPref = localStorage.getItem('addFormOpen'); } catch {}
+function setAddOpen(open, remember = false) {
+  $('#add-card').classList.toggle('collapsed', !open);
+  $('#add-toggle').setAttribute('aria-expanded', String(open));
+  if (remember) { try { localStorage.setItem('addFormOpen', open ? '1' : '0'); } catch {} foldPref = open ? '1' : '0'; }
+}
+$('#add-toggle').onclick = () => setAddOpen($('#add-card').classList.contains('collapsed'), true);
+function applyDefaultFold() {
+  if (editingId) return;
+  if (items.length === 0) setAddOpen(true);
+  else setAddOpen(foldPref ? foldPref === '1' : false);
+}
+
 function resetForm() {
   editingId = null;
   const form = $('#add-form');
@@ -208,7 +225,7 @@ function resetForm() {
   $('#add-error').hidden = true;
 }
 
-$('#add-cancel').onclick = resetForm;
+$('#add-cancel').onclick = () => { resetForm(); applyDefaultFold(); };
 
 $('#add-form').onsubmit = async (e) => {
   e.preventDefault();
@@ -258,10 +275,11 @@ $('#watchlist').onclick = async (e) => {
     form.customDividend.value = it.custom_dividend ?? '';
     form.notifyDividend.checked = it.notify_dividend;
     form.notifyEarnings.checked = it.notify_earnings;
-    $('#form-title').textContent = `条件を編集（${it.name || it.symbol}）`;
+    $('#form-title').textContent = `条件を編集（${it.name || it.quote?.name || it.symbol.replace(/\.T$/, '')}）`;
     $('#add-submit').textContent = '保存する';
     $('#add-cancel').hidden = false;
-    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setAddOpen(true);
+    $('#add-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (armedDelete === id) {
     armedDelete = null;
     await sb.from('watchlist').delete().eq('id', id);

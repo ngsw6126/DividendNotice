@@ -34,8 +34,11 @@
       <p id="ios-hint" class="hint" hidden>iPhone/iPad：Safariの共有ボタン →「ホーム画面に追加」で追加し、ホーム画面のアイコンから開くと通知を受け取れます（iOS 16.4以降）。</p>
     </section>
 
-    <section class="card">
-      <h2 id="form-title">銘柄を追加</h2>
+    <section class="card" id="add-card">
+      <button type="button" class="fold" id="add-toggle" aria-expanded="true" aria-controls="add-form">
+        <h2 id="form-title">銘柄を追加</h2>
+        <span class="fold-icon" aria-hidden="true"></span>
+      </button>
       <form id="add-form" class="grid">
         <label class="span2">銘柄コード
           <input name="symbol" placeholder="例: 7203 / 8306 / AAPL" required autocomplete="off">
@@ -83,7 +86,7 @@
       <p id="history-empty" class="muted" hidden>まだ通知はありません。</p>
     </section>
 
-    <p class="disclaimer">株価・配当は Yahoo Finance から取得しています（平日1日2回と「今すぐ更新」のとき）。ウォッチリストはこの端末のブラウザに結びついています。ブラウザのデータを消すと見られなくなります。投資判断はご自身の責任でお願いします。</p>
+    <p class="disclaimer">株価・配当は Yahoo Finance から取得しています（平日1日3回と「今すぐ更新」のとき）。ウォッチリストはこの端末のブラウザに結びついています。ブラウザのデータを消すと見られなくなります。投資判断はご自身の責任でお願いします。</p>
   </main>
 
   <script src="config.js"></script>

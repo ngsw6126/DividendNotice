@@ -77,3 +77,14 @@ button.danger { border-color: var(--error); color: var(--error); }
 #next-check, #refresh-status, #last-run { font-size: .82rem; margin: 0 0 6px; }
 #last-run.warn { color: var(--error); }
 #refresh-status { color: var(--accent); }
+
+/* Collapsible "銘柄を追加" card */
+button.fold { display: flex; width: 100%; justify-content: space-between; align-items: center; background: none; border: 0; padding: 0; color: var(--text); text-align: left; min-height: 32px; }
+button.fold h2 { margin: 0; }
+.fold-icon { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
+.fold-icon::before { content: '閉じる'; }
+.fold-icon::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(2px) rotate(225deg); }
+#add-card.collapsed .fold-icon::before { content: '開く'; }
+#add-card.collapsed .fold-icon::after { transform: translateY(-2px) rotate(45deg); }
+#add-card:not(.collapsed) #add-form { margin-top: 12px; }
+#add-card.collapsed #add-form { display: none; }
